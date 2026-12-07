@@ -37,7 +37,7 @@ This project audits **50,000 Q3 FY26 UPI merchant transactions (₹124.12 Cr GTV
 
 ---
 
-## Resume Summary
+## Executive Summary
 > **FinTech Payment Operations & UPI Settlement SLA Analytics | SQL, Python, Excel, Tableau**
 > * Audited **50,000+ UPI merchant transactions** (**₹124.12 Cr GTV**) across 600 merchants and 5 PSP bank switches using multi-stage **SQL CTEs** to diagnose payment declines and T+1 settlement SLA breaches (>24 hours).
 > * Uncovered a **2.14x surge in checkout failure rates** during evening peak hours (**4.95% vs. 2.31%** off-peak) and isolated **832 technical declines** (**₹2.08 Cr** leaked GTV) alongside **₹17.67 Cr** in delayed merchant working capital.
