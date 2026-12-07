@@ -1,0 +1,165 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<workbook original-version='18.1' source-build='2024.2.0' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <preferences>
+    <preference name='ui.encoding.shelf.height' value='24' />
+  </preferences>
+  <datasources>
+    <datasource caption='BI_UPI_Transactions_Enriched' inline='true' name='federated.upi_sla_2026' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='BI_UPI_Transactions_Enriched' name='textscan.upi_data'>
+            <connection class='textscan' directory='.' filename='BI_UPI_Transactions_Enriched.csv' password='' server='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='textscan.upi_data' name='BI_UPI_Transactions_Enriched.csv' table='[BI_UPI_Transactions_Enriched#csv]' type='table'>
+          <columns character-set='UTF-8' header='yes' locale='en_IN' separator=','>
+            <column datatype='string' name='txn_id' ordinal='0' />
+            <column datatype='datetime' name='txn_timestamp' ordinal='1' />
+            <column datatype='string' name='merchant_id' ordinal='2' />
+            <column datatype='string' name='merchant_category' ordinal='3' />
+            <column datatype='string' name='city' ordinal='4' />
+            <column datatype='string' name='psp_bank_switch' ordinal='5' />
+            <column datatype='string' name='payment_rail' ordinal='6' />
+            <column datatype='real' name='amount_inr' ordinal='7' />
+            <column datatype='string' name='txn_status' ordinal='8' />
+            <column datatype='string' name='decline_code' ordinal='9' />
+            <column datatype='integer' name='switch_latency_ms' ordinal='10' />
+            <column datatype='real' name='settlement_tat_hours' ordinal='11' />
+            <column datatype='integer' name='txn_hour' ordinal='12' />
+            <column datatype='integer' name='is_peak_window' ordinal='13' />
+            <column datatype='integer' name='is_tech_decline' ordinal='14' />
+            <column datatype='integer' name='is_sla_breach' ordinal='15' />
+            <column datatype='real' name='anomaly_score' ordinal='16' />
+            <column datatype='string' name='risk_segment' ordinal='17' />
+          </columns>
+        </relation>
+      </connection>
+      <column caption='Total GTV (Cr)' datatype='real' name='[Calc_Total_GTV_Cr]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='SUM([amount_inr]) / 10000000' />
+      </column>
+      <column caption='Technical Decline Rate (%)' datatype='real' name='[Calc_Tech_Decline_Pct]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='SUM([is_tech_decline]) / COUNT([txn_id])' />
+      </column>
+      <column caption='Total Failure Rate (%)' datatype='real' name='[Calc_Total_Failure_Pct]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='SUM(IIF([txn_status] &lt;&gt; &quot;SUCCESS&quot;, 1, 0)) / COUNT([txn_id])' />
+      </column>
+      <column caption='SLA Breach Rate (%)' datatype='real' name='[Calc_SLA_Breach_Pct]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='SUM([is_sla_breach]) / SUM(IIF([txn_status] = &quot;SUCCESS&quot;, 1, 0))' />
+      </column>
+      <column caption='Leaked Technical GTV (Cr)' datatype='real' name='[Calc_Leaked_GTV_Cr]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='SUM(IIF([is_tech_decline] = 1, [amount_inr], 0)) / 10000000' />
+      </column>
+      <column caption='Trapped Working Capital (Cr)' datatype='real' name='[Calc_Trapped_WC_Cr]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='SUM(IIF([is_sla_breach] = 1, [amount_inr], 0)) / 10000000' />
+      </column>
+      <column caption='Recovered Annualized GTV (Cr)' datatype='real' name='[Calc_Recovered_GTV_Cr]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='[Calc_Leaked_GTV_Cr] * 4 * [Parameters].[Param_Reroute_Recovery]' />
+      </column>
+      <column caption='Annualized Net MDR Gain (Lakh)' datatype='real' name='[Calc_Net_MDR_Gain_Lakh]' role='measure' type='quantitative'>
+        <calculation class='tableau' formula='[Calc_Recovered_GTV_Cr] * 100 * 0.0125' />
+      </column>
+    </datasource>
+    <datasource hasconnection='false' inline='true' name='Parameters' version='18.1'>
+      <column caption='Smart-Routing Recovery Efficiency' datatype='real' name='[Param_Reroute_Recovery]' param-domain-type='range' role='measure' type='quantitative' value='0.415'>
+        <calculation class='tableau' formula='0.415' />
+        <range granularity='0.025' max='0.80' min='0.10' />
+      </column>
+    </datasource>
+  </datasources>
+  <worksheets>
+    <worksheet name='1. PSP Switch Technical Decline Rate'>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='BI_UPI_Transactions_Enriched' name='federated.upi_sla_2026' />
+          </datasources>
+          <datasource-dependencies datasource='federated.upi_sla_2026'>
+            <column datatype='string' name='[psp_bank_switch]' role='dimension' type='nominal' />
+            <column caption='Technical Decline Rate (%)' datatype='real' name='[Calc_Tech_Decline_Pct]' role='measure' type='quantitative' />
+            <column-instance column='[psp_bank_switch]' derivation='None' name='[none:psp_bank_switch:nk]' pivot='key' type='nominal' />
+            <column-instance column='[Calc_Tech_Decline_Pct]' derivation='User' name='[usr:Calc_Tech_Decline_Pct:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Bar' />
+          </pane>
+        </panes>
+        <rows>[federated.upi_sla_2026].[usr:Calc_Tech_Decline_Pct:qk]</rows>
+        <cols>[federated.upi_sla_2026].[none:psp_bank_switch:nk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='2. Hourly Peak Congestion Curve'>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='BI_UPI_Transactions_Enriched' name='federated.upi_sla_2026' />
+          </datasources>
+          <datasource-dependencies datasource='federated.upi_sla_2026'>
+            <column datatype='integer' name='[txn_hour]' role='dimension' type='quantitative' />
+            <column caption='Total Failure Rate (%)' datatype='real' name='[Calc_Total_Failure_Pct]' role='measure' type='quantitative' />
+            <column-instance column='[txn_hour]' derivation='None' name='[none:txn_hour:qk]' pivot='key' type='quantitative' />
+            <column-instance column='[Calc_Total_Failure_Pct]' derivation='User' name='[usr:Calc_Total_Failure_Pct:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Line' />
+          </pane>
+        </panes>
+        <rows>[federated.upi_sla_2026].[usr:Calc_Total_Failure_Pct:qk]</rows>
+        <cols>[federated.upi_sla_2026].[none:txn_hour:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='3. T+1 Settlement SLA Breaches by City'>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='BI_UPI_Transactions_Enriched' name='federated.upi_sla_2026' />
+          </datasources>
+          <datasource-dependencies datasource='federated.upi_sla_2026'>
+            <column datatype='string' name='[city]' role='dimension' type='nominal' />
+            <column caption='SLA Breach Rate (%)' datatype='real' name='[Calc_SLA_Breach_Pct]' role='measure' type='quantitative' />
+            <column-instance column='[city]' derivation='None' name='[none:city:nk]' pivot='key' type='nominal' />
+            <column-instance column='[Calc_SLA_Breach_Pct]' derivation='User' name='[usr:Calc_SLA_Breach_Pct:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Bar' />
+          </pane>
+        </panes>
+        <rows>[federated.upi_sla_2026].[none:city:nk]</rows>
+        <cols>[federated.upi_sla_2026].[usr:Calc_SLA_Breach_Pct:qk]</cols>
+      </table>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name='UPI Payment Operations &amp; SLA Command Center'>
+      <style />
+      <size maxheight='850' maxwidth='1300' minheight='850' minwidth='1300' />
+      <zones>
+        <zone h='100000' id='1' type-v2='layout-basic' w='100000' x='0' y='0'>
+          <zone h='48000' id='2' name='1. PSP Switch Technical Decline Rate' w='49000' x='1000' y='2000' />
+          <zone h='48000' id='3' name='2. Hourly Peak Congestion Curve' w='49000' x='50000' y='2000' />
+          <zone h='48000' id='4' name='3. T+1 Settlement SLA Breaches by City' w='98000' x='1000' y='50000' />
+        </zone>
+      </zones>
+    </dashboard>
+  </dashboards>
+</workbook>

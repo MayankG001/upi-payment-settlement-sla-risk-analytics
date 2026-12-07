@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Jupyter & Data Science
+.ipynb_checkpoints/
+
+# Excel & Office temporary lock files
+~$*.xlsx
+~$*.docx
+
+# Tableau temporary & local cache files
+*.twb.bak
+*.twbr
+~*.twb
+
+# OS generated files
+.DS_Store
+Thumbs.db
